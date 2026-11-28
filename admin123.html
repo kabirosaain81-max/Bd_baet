@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Admin Control Panel - RIFAT88</title>
+    <!-- Firebase Compat SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --accent-gold: #f59e0b;
+            --accent-bright: #ffd700;
+            --text-light: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-light);
+            padding-bottom: 40px;
+        }
+
+        /* Login Modal */
+        #loginOverlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.98);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+
+        .login-box {
+            background: var(--bg-card);
+            border: 1px solid var(--accent-gold);
+            padding: 30px 20px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 360px;
+            text-align: center;
+        }
+
+        .login-box h2 {
+            color: var(--accent-bright);
+            margin-bottom: 15px;
+        }
+
+        /* Header & Navigation */
+        header {
+            background: var(--bg-card);
+            padding: 15px 20px;
+            border-bottom: 2px solid var(--accent-gold);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        header h1 {
+            font-size: 1.2rem;
+            color: var(--accent-bright);
+            letter-spacing: 0.5px;
+        }
+
+        .status-badge {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            border: 1px solid var(--success);
+        }
+
+        /* Tabs */
+        .nav-tabs {
+            display: flex;
+            overflow-x: auto;
+            background: #0b1120;
+            padding: 10px;
+            gap: 8px;
+            border-bottom: 1px solid #334155;
+        }
+
+        .tab-btn {
+            background: var(--bg-card);
+            color: var(--text-light);
+            border: 1px solid #334155;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .tab-btn.active {
+            background: var(--accent-gold);
+            color: #000;
+            border-color: var(--accent-bright);
+        }
+
+        /* Container & Sections */
+        .container {
+            max-width: 900px;
+            margin: 15px auto;
+            padding: 0 15px;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        /* Profit & Loss Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid var(--accent-gold);
+        }
+
+        .stat-card p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .stat-card h3 {
+            font-size: 1.3rem;
+            color: var(--accent-bright);
+        }
+
+        .stat-card.profit h3 { color: var(--success); }
+        .stat-card.loss h3 { color: var(--danger); }
+
+        /* Forms & Cards */
+        .card {
+            background: var(--bg-card);
+            padding: 18px;
+            border-radius: 12px;
+            margin-bottom: 18px;
+            border: 1px solid #334155;
+        }
+
+        .card h3 {
+            color: var(--accent-gold);
+            font-size: 1.05rem;
+            margin-bottom: 14px;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 11px;
+            background: var(--bg-main);
+            border: 1px solid #475569;
+            border-radius: 8px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent-gold);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, var(--accent-gold), #d97706);
+            color: #000;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            margin-top: 5px;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            width: auto;
+            border-radius: 6px;
+        }
+
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-success { background: var(--success); color: #000; }
+
+        /* Published Item List */
+        .item-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .list-item {
+            background: var(--bg-main);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .item-title {
+            font-weight: bold;
+            color: var(--accent-bright);
+        }
+
+        .item-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .control-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            padding-top: 8px;
+            border-top: 1px dashed #334155;
+        }
+
+        .control-row input {
+            width: 90px;
+            padding: 6px;
+            font-size: 0.85rem;
+        }
+
+        /* Toast Notification */
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent-bright);
+            color: #000;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            display: none;
+            z-index: 9999;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Admin Security Login -->
+    <div id="loginOverlay">
+        <div class="login-box">
+            <h2>ADMIN CONTROL</h2>
+            <p style="color: #94a3b8; font-size: 0.85rem; margin-bottom: 15px;">অ্যাডমিন পাসওয়ার্ড দিয়ে প্রবেশ করুন</p>
+            <div class="form-group">
+                <input type="password" id="adminPass" placeholder="পাসওয়ার্ড লিখুন">
+            </div>
+            <button class="btn" onclick="checkLogin()">লগইন করুন</button>
+        </div>
+    </div>
+
+    <!-- Top Header -->
+    <header>
+        <h1>MASTER ADMIN</h1>
+        <span class="status-badge" id="dbStatus">● Firebase Connected</span>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab('dashboard', this)">📊 লাভ-লস (P&L)</button>
+        <button class="tab-btn" onclick="switchTab('publishGame', this)">🎮 গেম পাবলিশ</button>
+        <button class="tab-btn" onclick="switchTab('publishSports', this)">⚽ স্পোর্টস পাবলিশ</button>
+        <button class="tab-btn" onclick="switchTab('gameControl', this)">🎛️ আলাদা গেম কন্ট্রোল</button>
+    </div>
+
+    <div class="container">
+
+        <!-- 1. PROFIT & LOSS DASHBOARD -->
+        <div id="dashboard" class="section active">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <p>মোট বেট (Total Bet)</p>
+                    <h3 id="totalBet">৳ 0</h3>
+                </div>
+                <div class="stat-card">
+                    <p>মোট পে-আউট (Win Paid)</p>
+                    <h3 id="totalPayout">৳ 0</h3>
+                </div>
+                <div class="stat-card profit" id="netProfitCard">
+                    <p>নিট লাভ / লস (Net P&L)</p>
+                    <h3 id="netProfit">৳ 0</h3>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>গেম ভিত্তিক লাভ-লস হিসাব</h3>
+                <div class="item-list" id="pnlBreakdown">
+                    <p style="color: #94a3b8; font-size: 0.85rem;">ফায়ারবেস থেকে ডাটা লোড হচ্ছে...</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>ম্যানুয়াল হিসাব আপডেট / টেস্ট</h3>
+                <div class="form-group">
+                    <label>মোট বেট এমাউন্ট (৳)</label>
+                    <input type="number" id="inputTotalBet" placeholder="যেমন: 50000">
+                </div>
+                <div class="form-group">
+                    <label>মোট পে-আউট এমাউন্ট (৳)</label>
+                    <input type="number" id="inputTotalPayout" placeholder="যেমন: 32000">
+                </div>
+                <button class="btn" onclick="updateFinanceStats()">হিসাব আপডেট করুন</button>
+            </div>
+        </div>
+
+        <!-- 2. PUBLISH GAMES -->
+        <div id="publishGame" class="section">
+            <div class="card">
+                <h3>নতুন গেম সাইটে পাবলিশ করুন</h3>
+                <div class="form-group">
+                    <label>গেম ক্যাটাগরি নির্বাচন করুন</label>
+                    <select id="gameCategory">
+                        <option value="crash">Crash / Aviator Game</option>
+                        <option value="slots">Slot Games (Jili / PG)</option>
+                        <option value="casino">Table Casino (Dice / Card)</option>
+                        <option value="live_casino">Live Casino</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>গেমের নাম</label>
+                    <input type="text" id="gameName" placeholder="যেমন: Fruit Cocktail / Aviator">
+                </div>
+                <div class="form-group">
+                    <label>গেম ফাইল, URL লিংক বা Iframe কোড</label>
+                    <textarea id="gameUrl" rows="2" placeholder="যেমন: fruit-cocktail.html, https://... অথবা <iframe src=...></iframe>"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>থাম্বনেইল ছবির লিংক (Banner/Icon URL)</label>
+                    <input type="text" id="gameImage" placeholder="https://example.com/image.jpg">
+                </div>
+                <div class="form-group">
+                    <label>ইউজারের জয়ের হার (Win Rate %)</label>
+                    <input type="number" id="gameWinRate" value="35" min="0" max="100">
+                </div>
+                <button class="btn" onclick="publishGame()">সাইটে গেম পাবলিশ করুন</button>
+            </div>
+        </div>
+
+        <!-- 3. PUBLISH SPORTS -->
+        <div id="publishSports" class="section">
+            <div class="card">
+                <h3>নতুন খেলাধুলা (Cricket / Football) পাবলিশ করুন</h3>
+                <div class="form-group">
+                    <label>খেলার ধরন</label>
+                    <select id="sportType">
+                        <option value="Cricket">ক্রিকেট (Cricket)</option>
+                        <option value="Football">ফুটবল (Football)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>টুর্নামেন্ট / লিগের নাম</label>
+                    <input type="text" id="leagueName" placeholder="যেমন: T20 World Cup / Premier League">
+                </div>
+                <div class="form-group">
+                    <label>টিম ১ (Home Team)</label>
+                    <input type="text" id="teamA" placeholder="যেমন: Bangladesh">
+                </div>
+                <div class="form-group">
+                    <label>টিম ২ (Away Team)</label>
+                    <input type="text" id="teamB" placeholder="যেমন: India">
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <div class="form-group" style="flex:1;">
+                        <label>টিম ১ অডস (W1)</label>
+                        <input type="number" step="0.01" id="oddsA" value="1.66">
+                    </div>
+                    <div class="form-group" style="flex:1;">
+                        <label>ড্র অডস (Draw X)</label>
+                        <input type="number" step="0.01" id="oddsDraw" value="25.0">
+                    </div>
+                    <div class="form-group" style="flex:1;">
+                        <label>টিম ২ অডস (W2)</label>
+                        <input type="number" step="0.01" id="oddsB" value="2.21">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>লাইভ টিভি / স্কোর Embed লিংক (ঐচ্ছিক)</label>
+                    <input type="text" id="streamUrl" placeholder="https://...">
+                </div>
+                <button class="btn" onclick="publishSport()">ম্যাচ পাবলিশ করুন</button>
+            </div>
+
+            <div class="card">
+                <h3>পাবলিশ করা ম্যাচ কন্ট্রোল</h3>
+                <div class="item-list" id="publishedSportsList"></div>
+            </div>
+        </div>
+
+        <!-- 4. INDIVIDUAL GAME CONTROLS -->
+        <div id="gameControl" class="section">
+            <div class="card">
+                <h3>🚀 Aviator / Crash গেম লাইভ কন্ট্রোল</h3>
+                <p style="font-size: 0.8rem; color: #94a3b8; margin-bottom: 10px;">
+                    পরবর্তী রাউন্ডে প্লেন ঠিক কত পয়েন্টে ক্র্যাশ করবে তা এখান থেকে সেট করুন।
+                </p>
+                <div style="display: flex; gap: 10px;">
+                    <input type="number" step="0.01" id="nextCrashPoint" placeholder="যেমন: 1.20 বা 5.50">
+                    <button class="btn" style="margin-top:0; width: auto;" onclick="setCrashPoint()">ক্র্যাশ সেট করুন</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>🎮 প্রতিটি গেমের আলাদা কন্ট্রোল (Win Rate ও Status)</h3>
+                <div class="item-list" id="publishedGamesList"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="toast">মেসেজ</div>
+
+    <script>
+        // ==========================================
+        // ১. আপনার RIFAT88 FIREBASE CONFIG
+        // ==========================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyAPWyl9OepXANTtUBQvW2zAF0WXn9eqjhg",
+            authDomain: "rifat88-8fd06.firebaseapp.com",
+            databaseURL: "https://rifat88-8fd06-default-rtdb.firebaseio.com",
+            projectId: "rifat88-8fd06",
+            storageBucket: "rifat88-8fd06.firebasestorage.app",
+            messagingSenderId: "626879639215",
+            appId: "1:626879639215:web:3959726a4f201392d06e5a"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        function checkLogin() {
+            const pass = document.getElementById('adminPass').value;
+            if (pass === "K.71?17426k$@:#" || pass === "admin123") {
+                document.getElementById('loginOverlay').style.display = 'none';
+                showToast("অ্যাডমিন প্যানেলে স্বাগতম!");
+            } else {
+                alert("ভুল পাসওয়ার্ড!");
+            }
+        }
+
+        function switchTab(tabId, btn) {
+            document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 3000);
+        }
+
+        function publishGame() {
+            const category = document.getElementById('gameCategory').value;
+            const name = document.getElementById('gameName').value.trim();
+            const url = document.getElementById('gameUrl').value.trim();
+            const image = document.getElementById('gameImage').value.trim();
+            const winRate = parseInt(document.getElementById('gameWinRate').value) || 35;
+
+            if (!name || !url) {
+                alert("গেমের নাম এবং ফাইল/URL/কোড অবশ্যই দিতে হবে!");
+                return;
+            }
+
+            const newGameRef = db.ref('site_games').push();
+            newGameRef.set({
+                id: newGameRef.key,
+                category: category,
+                name: name,
+                url: url,
+                image: image || 'https://via.placeholder.com/150/1e293b/ffd700?text=' + encodeURIComponent(name),
+                winRate: winRate,
+                active: true,
+                totalBet: 0,
+                totalWin: 0,
+                createdAt: Date.now()
+            }).then(() => {
+                db.ref('adminGames').push({
+                    name: name,
+                    code: url,
+                    gameId: newGameRef.key,
+                    timestamp: Date.now()
+                });
+                showToast("গেম সফলভাবে সাইটে পাবলিশ হয়েছে!");
+                document.getElementById('gameName').value = '';
+                document.getElementById('gameUrl').value = '';
+            });
+        }
+
+        function updateGameWinRate(gameId) {
+            const newRate = parseInt(document.getElementById('rate_' + gameId).value);
+            db.ref('site_games/' + gameId).update({ winRate: newRate })
+                .then(() => showToast("Win Rate আপডেট হয়েছে: " + newRate + "%"));
+        }
+
+        function toggleGameStatus(gameId, currentStatus) {
+            db.ref('site_games/' + gameId).update({ active: !currentStatus })
+                .then(() => showToast(!currentStatus ? "গেমটি লাইভ করা হয়েছে" : "গেমটি বন্ধ করা হয়েছে"));
+        }
+
+        function deleteGame(gameId) {
+            if (confirm("আপনি কি নিশ্চিতভাবে এই গেমটি সাইট থেকে মুছে ফেলতে চান?")) {
+                db.ref('site_games/' + gameId).remove()
+                    .then(() => showToast("গেম মুছে ফেলা হয়েছে"));
+            }
+        }
+
+        function setCrashPoint() {
+            const point = parseFloat(document.getElementById('nextCrashPoint').value);
+            if (!point || point < 1.00) {
+                alert("সঠিক ক্র্যাশ পয়েন্ট দিন (সর্বনিম্ন 1.00)");
+                return;
+            }
+            db.ref('game_controls/crash').update({
+                forcedCrashPoint: point,
+                updatedAt: Date.now()
+            }).then(() => {
+                showToast("পরবর্তী ক্র্যাশ পয়েন্ট " + point + "x সেট হয়েছে!");
+                document.getElementById('nextCrashPoint').value = '';
+            });
+        }
+
+        function publishSport() {
+            const sportType = document.getElementById('sportType').value;
+            const league = document.getElementById('leagueName').value.trim();
+            const teamA = document.getElementById('teamA').value.trim();
+            const teamB = document.getElementById('teamB').value.trim();
+            const oddsA = parseFloat(document.getElementById('oddsA').value) || 1.66;
+            const oddsDraw = parseFloat(document.getElementById('oddsDraw').value) || 25.0;
+            const oddsB = parseFloat(document.getElementById('oddsB').value) || 2.21;
+            const streamUrl = document.getElementById('streamUrl').value.trim();
+
+            if (!teamA || !teamB) {
+                alert("দুটি দলের নাম লিখুন!");
+                return;
+            }
+
+            const newSportRef = db.ref('site_sports').push();
+            newSportRef.set({
+                id: newSportRef.key,
+                sportType: sportType,
+                league: league || sportType + " Live",
+                teamA: teamA,
+                teamB: teamB,
+                oddsA: oddsA,
+                oddsDraw: oddsDraw,
+                oddsB: oddsB,
+                streamUrl: streamUrl,
+                active: true,
+                createdAt: Date.now()
+            });
+
+            db.ref('matches').push({
+                category: sportType.toLowerCase(),
+                league: league || (sportType + " Live"),
+                homeTeam: teamA,
+                awayTeam: teamB,
+                score: '0/0',
+                videoUrl: streamUrl,
+                odds: { home: oddsA, draw: oddsDraw, away: oddsB }
+            }).then(() => {
+                showToast("ম্যাচ সফলভাবে সাইটে পাবলিশ হয়েছে!");
+                document.getElementById('teamA').value = '';
+                document.getElementById('teamB').value = '';
+            });
+        }
+
+        function updateSportOdds(sportId) {
+            const newOddsA = parseFloat(document.getElementById('oddsA_' + sportId).value);
+            const newOddsB = parseFloat(document.getElementById('oddsB_' + sportId).value);
+            db.ref('site_sports/' + sportId).update({ oddsA: newOddsA, oddsB: newOddsB })
+                .then(() => showToast("ম্যাচের Odds আপডেট হয়েছে!"));
+        }
+
+        function toggleSportStatus(sportId, currentStatus) {
+            db.ref('site_sports/' + sportId).update({ active: !currentStatus })
+                .then(() => showToast(!currentStatus ? "ম্যাচ লাইভ করা হয়েছে" : "ম্যাচ বন্ধ করা হয়েছে"));
+        }
+
+        function deleteSport(sportId) {
+            if (confirm("ম্যাচটি ডিলিট করতে চান?")) {
+                db.ref('site_sports/' + sportId).remove()
+                    .then(() => showToast("ম্যাচ ডিলিট হয়েছে"));
+            }
+        }
+
+        function updateFinanceStats() {
+            const bet = parseFloat(document.getElementById('inputTotalBet').value) || 0;
+            const payout = parseFloat(document.getElementById('inputTotalPayout').value) || 0;
+            db.ref('finance_summary').set({
+                totalBet: bet,
+                totalPayout: payout
+            }).then(() => showToast("লাভ-লস হিসাব আপডেট হয়েছে!"));
+        }
+
+        db.ref('finance_summary').on('value', (snapshot) => {
+            const data = snapshot.val() || { totalBet: 0, totalPayout: 0 };
+            const net = data.totalBet - data.totalPayout;
+
+            document.getElementById('totalBet').innerText = "৳ " + data.totalBet.toLocaleString();
+            document.getElementById('totalPayout').innerText = "৳ " + data.totalPayout.toLocaleString();
+            document.getElementById('netProfit').innerText = (net >= 0 ? "+ ৳ " : "- ৳ ") + Math.abs(net).toLocaleString();
+
+            const card = document.getElementById('netProfitCard');
+            card.className = net >= 0 ? "stat-card profit" : "stat-card loss";
+        });
+
+        db.ref('site_games').on('value', (snapshot) => {
+            const gamesList = document.getElementById('publishedGamesList');
+            const pnlList = document.getElementById('pnlBreakdown');
+            gamesList.innerHTML = '';
+            pnlList.innerHTML = '';
+
+            snapshot.forEach((child) => {
+                const g = child.val();
+                const gameProfit = (g.totalBet || 0) - (g.totalWin || 0);
+
+                gamesList.innerHTML += `
+                    <div class="list-item">
+                        <div class="item-header">
+                            <div>
+                                <div class="item-title">${g.name} <span style="font-size:0.75rem; color:#94a3b8;">(${g.category})</span></div>
+                                <div class="item-meta">লিংক/কোড: ${g.url}</div>
+                            </div>
+                            <button class="btn btn-sm ${g.active ? 'btn-success' : 'btn-danger'}" onclick="toggleGameStatus('${g.id}', ${g.active})">
+                                ${g.active ? 'LIVE' : 'OFF'}
+                            </button>
+                        </div>
+                        <div class="control-row">
+                            <span style="font-size:0.8rem;">Win %:</span>
+                            <input type="number" id="rate_${g.id}" value="${g.winRate}" min="0" max="100">
+                            <button class="btn btn-sm" onclick="updateGameWinRate('${g.id}')">সেভ</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteGame('${g.id}')">ডিলিট</button>
+                        </div>
+                    </div>
+                `;
+
+                pnlList.innerHTML += `
+                    <div class="list-item">
+                        <div class="item-header">
+                            <span class="item-title">${g.name}</span>
+                            <span style="font-weight:bold; color: ${gameProfit >= 0 ? '#10b981' : '#ef4444'};">
+                                ${gameProfit >= 0 ? '+ ৳' + gameProfit : '- ৳' + Math.abs(gameProfit)}
+                            </span>
+                        </div>
+                        <div class="item-meta">মোট বেট: ৳${g.totalBet || 0} | ইউজার জয়: ৳${g.totalWin || 0}</div>
+                    </div>
+                `;
+            });
+        });
+
+        db.ref('site_sports').on('value', (snapshot) => {
+            const sportsList = document.getElementById('publishedSportsList');
+            sportsList.innerHTML = '';
+
+            snapshot.forEach((child) => {
+                const s = child.val();
+                sportsList.innerHTML += `
+                    <div class="list-item">
+                        <div class="item-header">
+                            <div>
+                                <div class="item-title">${s.teamA} vs ${s.teamB}</div>
+                                <div class="item-meta">${s.sportType} • ${s.league}</div>
+                            </div>
+                            <button class="btn btn-sm ${s.active ? 'btn-success' : 'btn-danger'}" onclick="toggleSportStatus('${s.id}', ${s.active})">
+                                ${s.active ? 'LIVE' : 'OFF'}
+                            </button>
+                        </div>
+                        <div class="control-row">
+                            <span style="font-size:0.8rem;">Odds:</span>
+                            <input type="number" step="0.01" id="oddsA_${s.id}" value="${s.oddsA}">
+                            <input type="number" step="0.01" id="oddsB_${s.id}" value="${s.oddsB}">
+                            <button class="btn btn-sm" onclick="updateSportOdds('${s.id}')">আপডেট</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteSport('${s.id}')">ডিলিট</button>
+                        </div>
+                    </div>
+                `;
+            });
+        });
+    </script>
+</body>
+</html>
