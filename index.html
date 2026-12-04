@@ -30,11 +30,6 @@
         .xbet-accent-blue { color: #2a85d4; }
         .xbet-green-btn { background-color: #7ab839; }
         .xbet-balance-pill { background-color: #4caf50; }
-        
-        .admin-box { background: #ffffff; border: 1px solid #cbd5e1; padding: 12px; border-radius: 10px; margin-top: 12px; }
-        .req-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
-        .req-table th, .req-table td { border: 1px solid #e2e8f0; padding: 6px; text-align: left; }
-        .req-table th { background: #f1f5f9; color: #0f172a; }
     </style>
 
     <!-- Firebase SDK Compat -->
@@ -120,78 +115,6 @@
     <!-- MAIN CONTENT CONTAINER -->
     <main class="max-w-xl mx-auto w-full flex-1 px-2.5 pt-2.5 space-y-3">
 
-        <!-- ADMIN PANEL SECTION -->
-        <section class="bg-white border-2 border-dashed border-amber-500 rounded-2xl p-3.5 shadow-lg" id="adminMainPanel" style="display: none;">
-            <div class="flex items-center justify-between mb-3 border-b pb-2">
-                <h2 class="text-slate-800 font-extrabold text-sm">🛠️ এডমিন কন্ট্রোল ও পেআউট ম্যানেজার</h2>
-                <button onclick="adminLogout()" class="bg-red-600 text-white text-xs px-2.5 py-1 rounded-lg font-bold">বন্ধ করুন</button>
-            </div>
-
-            <!-- আলাদা অডসসহ ম্যাচ তৈরির বক্স -->
-            <div class="admin-box">
-                <h3 class="text-[#195e98] font-bold text-xs mb-2">➕ আলাদা অডসসহ নতুন ম্যাচ যুক্ত করুন</h3>
-                <div class="grid grid-cols-2 gap-2 mb-2">
-                    <input type="text" id="newMatchLeague" placeholder="লিগ (যেমন: IPL / BPL)" class="bg-slate-50 border border-slate-300 p-2 rounded-lg text-xs">
-                    <input type="text" id="newMatchScore" placeholder="স্কোর" class="bg-slate-50 border border-slate-300 p-2 rounded-lg text-xs">
-                </div>
-                <div class="grid grid-cols-2 gap-2 mb-2">
-                    <input type="text" id="newHomeTeam" placeholder="টিম ১ (Home)" class="bg-slate-50 border border-slate-300 p-2 rounded-lg text-xs">
-                    <input type="text" id="newAwayTeam" placeholder="টিম ২ (Away)" class="bg-slate-50 border border-slate-300 p-2 rounded-lg text-xs">
-                </div>
-                <div class="grid grid-cols-3 gap-2 mb-2">
-                    <input type="number" step="0.01" id="newOddHome" placeholder="W1 অডস" value="1.66" class="bg-slate-50 border border-slate-300 p-2 rounded-lg text-xs font-bold">
-                    <input type="number" step="0.01" id="newOddDraw" placeholder="ড্র অডস" value="25.0" class="bg-slate-50 border border-slate-300 p-2 rounded-lg text-xs font-bold">
-                    <input type="number" step="0.01" id="newOddAway" placeholder="W2 অডস" value="2.21" class="bg-slate-50 border border-slate-300 p-2 rounded-lg text-xs font-bold">
-                </div>
-                <button onclick="createNewCustomMatch()" class="w-full xbet-green-btn text-white font-bold py-2 rounded-lg text-xs">এই অডসসহ ম্যাচ পাবলিশ করুন</button>
-            </div>
-
-            <div class="admin-box">
-                <h3 class="text-amber-600 font-bold text-xs mb-2">🏆 ম্যাচের রেজাল্ট ও উইনার পেআউট</h3>
-                <select id="adminMatchSelect" class="w-full bg-slate-50 border border-slate-300 p-2 rounded-lg text-xs mb-2"></select>
-                <select id="adminWinnerSelect" class="w-full bg-slate-50 border border-slate-300 p-2 rounded-lg text-xs mb-2">
-                    <option value="">-- বিজয়ী টিম সিলেক্ট করুন --</option>
-                    <option value="Home">হোম টিম জয় (W1)</option>
-                    <option value="Draw">ড্র (X)</option>
-                    <option value="Away">অ্যাওয়ে টিম জয় (W2)</option>
-                </select>
-                <button onclick="settleMatchAndPayWinners()" class="w-full bg-[#195e98] text-white font-bold py-2 rounded-lg text-xs">✅ রেজাল্ট সেভ ও টাকা প্রদান করুন</button>
-            </div>
-
-            <div class="grid grid-cols-1 gap-2 mt-2">
-                <div class="admin-box">
-                    <h3 class="text-emerald-600 font-bold text-xs">📥 ডিপোজিট রিকোয়েস্ট</h3>
-                    <table class="req-table">
-                        <thead><tr><th>নম্বর / TrxID</th><th>টাকা</th><th>অ্যাকশন</th></tr></thead>
-                        <tbody id="adminDepositTable"><tr><td colspan="3" class="text-center text-slate-400">কোনো রিকোয়েস্ট নেই</td></tr></tbody>
-                    </table>
-                </div>
-                <div class="admin-box">
-                    <h3 class="text-red-600 font-bold text-xs">📤 উইথড্র রিকোয়েস্ট</h3>
-                    <table class="req-table">
-                        <thead><tr><th>অ্যাকাউন্ট</th><th>টাকা</th><th>অ্যাকশন</th></tr></thead>
-                        <tbody id="adminWithdrawTable"><tr><td colspan="3" class="text-center text-slate-400">কোনো রিকোয়েস্ট নেই</td></tr></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- ক্যাসিনো ও গেম যুক্ত করার অ্যাডমিন বক্স -->
-            <div class="admin-box bg-slate-900 text-white">
-                <h3 class="text-amber-400 font-bold text-xs mb-2">🎰 ক্যাসিনো ও গেম ম্যানেজার (লিংক বা কোড)</h3>
-                <div class="space-y-2 mb-2">
-                    <div>
-                        <label class="text-[10px] text-slate-300">গেমের নাম (যেমন: Aviator / 3D Dice)</label>
-                        <input type="text" id="adminGameName" placeholder="গেমের নাম লিখুন" class="w-full bg-slate-800 border border-slate-700 p-2 rounded-lg text-xs text-white">
-                    </div>
-                    <div>
-                        <label class="text-[10px] text-slate-300">গেমের লিংক বা Iframe এমবেড কোড</label>
-                        <textarea id="adminGameCode" rows="3" placeholder="https://... অথবা <iframe src=...></iframe>" class="w-full bg-slate-800 border border-slate-700 p-2 rounded-lg text-xs text-white"></textarea>
-                    </div>
-                </div>
-                <button onclick="saveAdminGameLink()" class="w-full xbet-green-btn text-white font-bold py-2 rounded-lg text-xs">গেম পাবলিশ বা সেভ করুন</button>
-            </div>
-        </section>
-
         <!-- HOME VIEW -->
         <div id="homeCategoriesView" class="space-y-3.5">
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
@@ -247,7 +170,7 @@
                 </div>
             </div>
 
-            <!-- নতুন গেম বক্স (সহজে গেম এড ও খেলার জন্য) -->
+            <!-- গেম বক্স -->
             <div id="gamesBoxSection" class="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-100 space-y-2.5">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-1.5">
@@ -300,7 +223,7 @@
                             <div class="text-[10px] text-slate-300">SCORE</div>
                             <div id="detailScore" class="text-base font-black text-[#7ab839]"></div>
                         </div>
-                      <div class="flex-1 text-center"><div id="detailAwayTeam" class="text-sm font-black"></div></div>
+                        <div class="flex-1 text-center"><div id="detailAwayTeam" class="text-sm font-black"></div></div>
                     </div>
                 </div>
                 <div id="videoDisplaySection" class="hidden w-full h-56 bg-black flex items-center justify-center">
@@ -459,9 +382,6 @@
                     </div>
                 </div>
             </div>
-            <button onclick="closeMenuModal(); requestAdminAccess()" class="w-full bg-slate-800 text-white p-3 rounded-xl flex items-center justify-center gap-2 shadow-xs mt-1 font-bold text-xs">
-                <span class="w-2 h-2 rounded-full bg-red-500 pulse-live"></span> অ্যাডমিন কন্ট্রোল প্যানেল (K.71 পাসওয়ার্ড)
-            </button>
         </div>
     </div>
 
@@ -508,14 +428,14 @@
     <!-- JAVASCRIPT LOGIC -->
     <script>
         const firebaseConfig = {
-  apiKey: "AIzaSyAPWyl9OepXANTtUBQvW2zAF0WXn9eqjhg",
-  authDomain: "rifat88-8fd06.firebaseapp.com",
-  databaseURL: "https://rifat88-8fd06-default-rtdb.firebaseio.com",
-  projectId: "rifat88-8fd06",
-  storageBucket: "rifat88-8fd06.firebasestorage.app",
-  messagingSenderId: "626879639215",
-  appId: "1:626879639215:web:3959726a4f201392d06e5a"
-};
+            apiKey: "AIzaSyAPWyl9OepXANTtUBQvW2zAF0WXn9eqjhg",
+            authDomain: "rifat88-8fd06.firebaseapp.com",
+            databaseURL: "https://rifat88-8fd06-default-rtdb.firebaseio.com",
+            projectId: "rifat88-8fd06",
+            storageBucket: "rifat88-8fd06.firebasestorage.app",
+            messagingSenderId: "626879639215",
+            appId: "1:626879639215:web:3959726a4f201392d06e5a"
+        };
         firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
 
@@ -528,7 +448,6 @@
         let activeMatch = null;
         let currentSelectedCategory = 'all';
         let currentQuickBet = null;
-        const ADMIN_PASS = "K.71?17426k$@:#";
 
         function updateAuthUI() {
             if (currentPhone) {
@@ -573,7 +492,7 @@
 
         updateAuthUI();
 
-        // Load Admin Games from Firebase & Render Game Box
+        // Load Games from Firebase & Render Game Box
         db.ref('adminGames').on('value', snap => {
             const data = snap.val();
             cachedGames = [];
@@ -651,20 +570,15 @@
         db.ref('matches').on('value', snap => {
             const data = snap.val();
             cachedMatches = [];
-            const adminSelect = document.getElementById('adminMatchSelect');
-            if(adminSelect) adminSelect.innerHTML = '<option value="">-- ম্যাচ সিলেক্ট করুন --</option>';
 
             if (data) {
                 Object.keys(data).forEach(key => {
                     let m = data[key];
                     m.firebaseKey = key;
                     cachedMatches.push(m);
-                    if(adminSelect) {
-                        adminSelect.innerHTML += `<option value="${key}">${m.homeTeam} vs ${m.awayTeam} (${m.league})</option>`;
-                    }
                 });
             }
-            if(cachedMatches.length === 0) {
+            if (cachedMatches.length === 0) {
                 cachedMatches = [
                     {
                         firebaseKey: 'demo1',
@@ -677,9 +591,6 @@
                         odds: { home: 1.66, draw: 25.0, away: 2.21 }
                     }
                 ];
-                if(adminSelect) {
-                    adminSelect.innerHTML += `<option value="demo1">স্ট্রাইকার্স vs নাইট অ্যাভেঞ্জার্স</option>`;
-                }
             }
             renderHomeLiveMatches();
         });
@@ -752,13 +663,13 @@
         function adjustStake(amount) {
             let input = document.getElementById('qbStakeInput');
             let val = (parseInt(input.value) || 0) + amount;
-            if(val < 10) val = 10;
+            if (val < 10) val = 10;
             input.value = val;
             updateQuickBetCalc();
         }
 
         function updateQuickBetCalc() {
-            if(!currentQuickBet) return;
+            if (!currentQuickBet) return;
             let stake = parseFloat(document.getElementById('qbStakeInput').value) || 0;
             let win = (stake * currentQuickBet.odds).toFixed(1);
             document.getElementById('qbPotentialWin').innerText = `${win} ৳`;
@@ -838,7 +749,7 @@
 
         function openMatchDetail(key) {
             const m = cachedMatches.find(item => item.firebaseKey === key);
-            if(!m) return;
+            if (!m) return;
             activeMatch = m;
             document.getElementById('homeCategoriesView').classList.add('hidden');
             document.getElementById('sportsView').classList.add('hidden');
@@ -879,7 +790,7 @@
             const videoSec = document.getElementById('videoDisplaySection');
             const btnScore = document.getElementById('tabBtnScore');
             const btnVideo = document.getElementById('tabBtnVideo');
-            if(tab === 'score') {
+            if (tab === 'score') {
                 scoreSec.classList.remove('hidden');
                 videoSec.classList.add('hidden');
                 btnScore.className = "flex-1 py-2 text-xs font-extrabold rounded-lg bg-[#195e98] text-white transition text-center";
@@ -909,7 +820,7 @@
                 container.innerHTML = `<div class="text-center py-8 text-slate-500">ইতিহাস দেখতে প্রথমে লগইন করুন।</div>`;
                 return;
             }
-           container.innerHTML = `<div class="text-center py-6 text-slate-400">লোড হচ্ছে...</div>`;
+            container.innerHTML = `<div class="text-center py-6 text-slate-400">লোড হচ্ছে...</div>`;
             db.ref('bets').orderByChild('phone').equalTo(currentPhone).once('value', snap => {
                 const data = snap.val();
                 container.innerHTML = '';
@@ -971,7 +882,8 @@
                 phone: currentPhone,
                 account: document.getElementById('userAccNo').value,
                 amount: parseFloat(document.getElementById('depAmount').value),
-                trxId: document.getElementById('depTrxId').value, status: 'Pending'
+                trxId: document.getElementById('depTrxId').value,
+                status: 'Pending'
             });
             closeDepositModal();
             showToast("ডিপোজিট রিকোয়েস্ট জমা হয়েছে!");
@@ -985,128 +897,15 @@
         function handleWithdrawSubmit(e) {
             e.preventDefault();
             let amt = parseFloat(document.getElementById('wdAmount').value);
-            if(amt > userBalance) { showToast("অপর্যাপ্ত ব্যালেন্স!"); return; }
+            if (amt > userBalance) { showToast("অপর্যাপ্ত ব্যালেন্স!"); return; }
             db.ref('withdraws').push({
                 phone: currentPhone,
-                account: document.getElementById('wdAccNo').value, amount: amt, status: 'Pending'
+                account: document.getElementById('wdAccNo').value,
+                amount: amt,
+                status: 'Pending'
             });
             closeWithdrawModal();
             showToast("উইথড্র রিকোয়েস্ট জমা হয়েছে!");
-        }
-
-        // ADMIN FUNCTIONS & MATCH CREATION WITH CUSTOM ODDS
-        function requestAdminAccess() {
-            let p = prompt("এডমিন পাসওয়ার্ড দিন:");
-            if(p === ADMIN_PASS) { document.getElementById('adminMainPanel').style.display = 'block'; loadAdminData(); }
-            else if(p !== null) alert("ভুল পাসওয়ার্ড!");
-        }
-        function adminLogout() { document.getElementById('adminMainPanel').style.display = 'none'; }
-
-        function createNewCustomMatch() {
-            let league = document.getElementById('newMatchLeague').value;
-            let home = document.getElementById('newHomeTeam').value;
-            let away = document.getElementById('newAwayTeam').value;
-            let score = document.getElementById('newMatchScore').value || '0/0';
-            let homeOdds = parseFloat(document.getElementById('newOddHome').value) || 1.66;
-            let drawOdds = parseFloat(document.getElementById('newOddDraw').value) || 25.0;
-            let awayOdds = parseFloat(document.getElementById('newOddAway').value) || 2.21;
-            
-            if(!home || !away) { alert("দয়া করে টিমের নাম দিন!"); return; }
-
-            db.ref('matches').push({
-                league: league || 'লাইভ ম্যাচ',
-                homeTeam: home,
-                awayTeam: away,
-                score: score,
-                odds: { home: homeOdds, draw: drawOdds, away: awayOdds }
-            });
-            alert("প্রতিটি খেলার আলাদা অডস ও ড্র অপশনসহ ম্যাচ সফলভাবে পাবলিশ হয়েছে!");
-        }
-
-        function settleMatchAndPayWinners() {
-            let matchKey = document.getElementById('adminMatchSelect').value;
-            let winner = document.getElementById('adminWinnerSelect').value;
-            if(!matchKey || !winner) { alert("ম্যাচ এবং বিজয়ী সিলেক্ট করুন!"); return; }
-
-            db.ref('bets').once('value', snap => {
-                let bets = snap.val();
-                if(!bets) { alert("কোনো পেন্ডিং বাজি পাওয়া যায়নি!"); return; }
-                let countWon = 0;
-                Object.keys(bets).forEach(betId => {
-                    let bet = bets[betId];
-                    if(bet.matchKey === matchKey && bet.status === 'Pending') {
-                        let isWin = false;
-                        if(winner === 'Home' && bet.pickName.includes('W1')) isWin = true;
-                        if(winner === 'Draw' && bet.pickName.includes('Draw')) isWin = true;
-                        if(winner === 'Away' && bet.pickName.includes('W2')) isWin = true;
-
-                        if(isWin) {
-                            let userKey = bet.phone.replace(/[.#$[\]]/g, "_");
-                            db.ref('users/' + userKey).once('value', uSnap => {
-                                let curBal = uSnap.exists() ? (parseFloat(uSnap.val().balance) || 0) : 0;
-                                db.ref('users/' + userKey).update({ balance: curBal + bet.potentialWin });
-                            });
-                            db.ref('bets/' + betId).update({ status: 'Won' });
-                            countWon++;
-                        } else {
-                            db.ref('bets/' + betId).update({ status: 'Lost' });
-                        }
-                    }
-                });
-                alert(`সফলভাবে সেটেল হয়েছে! মোট ${countWon} জন বিজয়ীকে টাকা দেওয়া হয়েছে।`);
-            });
-        }
-
-        function loadAdminData() {
-            db.ref('deposits').on('value', snap => {
-                const table = document.getElementById('adminDepositTable');
-                table.innerHTML = '';
-                const data = snap.val();
-                if(data) {
-                    Object.keys(data).forEach(k => {
-                        let d = data[k];
-                        if(d.status === 'Pending') {
-                            table.innerHTML += `<tr><td>${d.phone}<br><small class="text-amber-600">${d.trxId}</small></td><td>৳${d.amount}</td><td><button onclick="approveDeposit('${k}', '${d.phone}', ${d.amount})" class="xbet-green-btn text-white px-2 py-1 rounded text-[10px]">অ্যাপ্রুভ</button></td></tr>`;
-                        }
-                    });
-                }
-                if(table.innerHTML === '') table.innerHTML = '<tr><td colspan="3" class="text-center text-slate-400">কোনো পেন্ডিং নেই</td></tr>';
-            });
-
-            db.ref('withdraws').on('value', snap => {
-                const table = document.getElementById('adminWithdrawTable');
-                table.innerHTML = '';
-                const data = snap.val();
-                if(data) {
-                    Object.keys(data).forEach(k => {
-                        let w = data[k];
-                        if(w.status === 'Pending') {
-                            table.innerHTML += `<tr><td>${w.phone}<br><small class="text-amber-600">${w.account}</small></td><td>৳${w.amount}</td><td><button onclick="approveWithdraw('${k}', '${w.phone}', ${w.amount})" class="bg-red-600 text-white px-2 py-1 rounded text-[10px]">কমপ্লিট</button></td></tr>`;
-                        }
-                    });
-                }
-                if(table.innerHTML === '') table.innerHTML = '<tr><td colspan="3" class="text-center text-slate-400">কোনো পেন্ডিং নেই</td></tr>';
-            });
-        }
-
-        function approveDeposit(key, phone, amt) {
-            db.ref('deposits/' + key).update({ status: 'Approved' });
-            let uKey = phone.replace(/[.#$[\]]/g, "_");
-            db.ref('users/' + uKey).once('value', snap => {
-                let cur = snap.exists() ? (parseFloat(snap.val().balance) || 0) : 0;
-                db.ref('users/' + uKey).update({ balance: cur + parseFloat(amt) });
-            });
-            alert("ডিপোজিট অ্যাপ্রুভ হয়েছে!");
-        }
-
-        function approveWithdraw(key, phone, amt) {
-            db.ref('withdraws/' + key).update({ status: 'Approved' });
-            let uKey = phone.replace(/[.#$[\]]/g, "_");
-            db.ref('users/' + uKey).once('value', snap => {
-                let cur = snap.exists() ? (parseFloat(snap.val().balance) || 0) : 0;
-                if(cur >= amt) db.ref('users/' + uKey).update({ balance: cur - parseFloat(amt) });
-            });
-            alert("উইথড্র কমপ্লিট হয়েছে!");
         }
 
         function showToast(msg) {
@@ -1114,30 +913,6 @@
             document.getElementById('toastMessage').innerText = msg;
             t.classList.remove('hidden');
             setTimeout(() => t.classList.add('hidden'), 2500);
-        }
-
-        function saveAdminGameLink() {
-            let gameName = document.getElementById('adminGameName').value.trim();
-            let gameCode = document.getElementById('adminGameCode').value.trim();
-
-            if (!gameName || !gameCode) {
-                alert("দয়া করে গেমের নাম এবং লিংক/কোড উভয়ই দিন!");
-                return;
-            }
-
-            db.ref('adminGames').push({
-                name: gameName,
-                code: gameCode,
-                timestamp: Date.now()
-            }, (error) => {
-                if (error) {
-                    alert("সংরক্ষণ করতে সমস্যা হয়েছে!");
-                } else {
-                    alert("গেমের লিংক সফলভাবে সেভ হয়েছে!");
-                    document.getElementById('adminGameName').value = '';
-                    document.getElementById('adminGameCode').value = '';
-                }
-            });
         }
     </script>
 </body>
