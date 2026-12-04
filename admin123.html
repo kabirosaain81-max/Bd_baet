@@ -32,7 +32,6 @@
             padding-bottom: 40px;
         }
 
-        /* Login Modal */
         #loginOverlay {
             position: fixed;
             inset: 0;
@@ -59,7 +58,6 @@
             margin-bottom: 15px;
         }
 
-        /* Header & Navigation */
         header {
             background: var(--bg-card);
             padding: 15px 20px;
@@ -88,7 +86,6 @@
             border: 1px solid var(--success);
         }
 
-        /* Tabs */
         .nav-tabs {
             display: flex;
             overflow-x: auto;
@@ -117,7 +114,6 @@
             border-color: var(--accent-bright);
         }
 
-        /* Container & Sections */
         .container {
             max-width: 900px;
             margin: 15px auto;
@@ -132,7 +128,6 @@
             display: block;
         }
 
-        /* Profit & Loss Cards */
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -161,7 +156,6 @@
         .stat-card.profit h3 { color: var(--success); }
         .stat-card.loss h3 { color: var(--danger); }
 
-        /* Forms & Cards */
         .card {
             background: var(--bg-card);
             padding: 18px;
@@ -227,7 +221,6 @@
         .btn-danger { background: var(--danger); color: #fff; }
         .btn-success { background: var(--success); color: #000; }
 
-        /* Published Item List */
         .item-list {
             display: flex;
             flex-direction: column;
@@ -258,6 +251,7 @@
         .item-meta {
             font-size: 0.8rem;
             color: var(--text-muted);
+            word-break: break-all;
         }
 
         .control-row {
@@ -275,7 +269,6 @@
             font-size: 0.85rem;
         }
 
-        /* Toast Notification */
         #toast {
             position: fixed;
             bottom: 20px;
@@ -295,7 +288,6 @@
 </head>
 <body>
 
-    <!-- Admin Security Login -->
     <div id="loginOverlay">
         <div class="login-box">
             <h2>ADMIN CONTROL</h2>
@@ -307,13 +299,11 @@
         </div>
     </div>
 
-    <!-- Top Header -->
     <header>
         <h1>MASTER ADMIN</h1>
         <span class="status-badge" id="dbStatus">● Firebase Connected</span>
     </header>
 
-    <!-- Navigation Tabs -->
     <div class="nav-tabs">
         <button class="tab-btn active" onclick="switchTab('dashboard', this)">📊 লাভ-লস (P&L)</button>
         <button class="tab-btn" onclick="switchTab('publishGame', this)">🎮 গেম পাবলিশ</button>
@@ -468,9 +458,6 @@
     <div id="toast">মেসেজ</div>
 
     <script>
-        // ==========================================
-        // ১. আপনার RIFAT88 FIREBASE CONFIG
-        // ==========================================
         const firebaseConfig = {
             apiKey: "AIzaSyAPWyl9OepXANTtUBQvW2zAF0WXn9eqjhg",
             authDomain: "rifat88-8fd06.firebaseapp.com",
@@ -508,58 +495,109 @@
             setTimeout(() => { toast.style.display = 'none'; }, 3000);
         }
 
-        function publishGame() {
+        async function publishGame() {
             const category = document.getElementById('gameCategory').value;
             const name = document.getElementById('gameName').value.trim();
             const url = document.getElementById('gameUrl').value.trim();
             const image = document.getElementById('gameImage').value.trim();
-            const winRate = parseInt(document.getElementById('gameWinRate').value) || 35;
+            const rawRate = parseInt(document.getElementById('gameWinRate').value);
+            const winRate = Number.isNaN(rawRate) ? 35 : Math.max(0, Math.min(100, rawRate));
 
             if (!name || !url) {
                 alert("গেমের নাম এবং ফাইল/URL/কোড অবশ্যই দিতে হবে!");
                 return;
             }
 
-            const newGameRef = db.ref('site_games').push();
-            newGameRef.set({
-                id: newGameRef.key,
-                category: category,
-                name: name,
-                url: url,
-                image: image || 'https://via.placeholder.com/150/1e293b/ffd700?text=' + encodeURIComponent(name),
-                winRate: winRate,
-                active: true,
-                totalBet: 0,
-                totalWin: 0,
-                createdAt: Date.now()
-            }).then(() => {
-                db.ref('adminGames').push({
+            try {
+                const newGameRef = db.ref('site_games').push();
+                const gameId = newGameRef.key;
+                const adminGameRef = await db.ref('adminGames').push({
                     name: name,
                     code: url,
-                    gameId: newGameRef.key,
+                    gameId: gameId,
+                    winRate: winRate,
+                    active: true,
                     timestamp: Date.now()
                 });
+
+                await newGameRef.set({
+                    id: gameId,
+                    adminGameKey: adminGameRef.key,
+                    category: category,
+                    name: name,
+                    url: url,
+                    image: image || 'https://via.placeholder.com/150/1e293b/ffd700?text=' + encodeURIComponent(name),
+                    winRate: winRate,
+                    active: true,
+                    totalBet: 0,
+                    totalWin: 0,
+                    createdAt: Date.now()
+                });
+
                 showToast("গেম সফলভাবে সাইটে পাবলিশ হয়েছে!");
                 document.getElementById('gameName').value = '';
                 document.getElementById('gameUrl').value = '';
-            });
+                document.getElementById('gameImage').value = '';
+            } catch (err) {
+                alert("পাবলিশ করতে সমস্যা হয়েছে: " + err.message);
+            }
         }
 
-        function updateGameWinRate(gameId) {
-            const newRate = parseInt(document.getElementById('rate_' + gameId).value);
-            db.ref('site_games/' + gameId).update({ winRate: newRate })
-                .then(() => showToast("Win Rate আপডেট হয়েছে: " + newRate + "%"));
+        async function updateGameWinRate(gameId, adminGameKey) {
+            const inputEl = document.getElementById('rate_' + gameId);
+            const val = parseInt(inputEl.value);
+            const newRate = Number.isNaN(val) ? 0 : Math.max(0, Math.min(100, val));
+
+            try {
+                await db.ref('site_games/' + gameId).update({ winRate: newRate });
+                if (adminGameKey) {
+                    await db.ref('adminGames/' + adminGameKey).update({ winRate: newRate });
+                }
+                showToast("Win Rate আপডেট হয়েছে: " + newRate + "%");
+            } catch (err) {
+                alert("Win Rate আপডেট হয়নি: " + err.message);
+            }
         }
 
-        function toggleGameStatus(gameId, currentStatus) {
-            db.ref('site_games/' + gameId).update({ active: !currentStatus })
-                .then(() => showToast(!currentStatus ? "গেমটি লাইভ করা হয়েছে" : "গেমটি বন্ধ করা হয়েছে"));
+        async function toggleGameStatus(gameId, currentStatus, adminGameKey) {
+            const nextStatus = !currentStatus;
+            try {
+                await db.ref('site_games/' + gameId).update({ active: nextStatus });
+                if (adminGameKey) {
+                    await db.ref('adminGames/' + adminGameKey).update({ active: nextStatus });
+                }
+                showToast(nextStatus ? "গেমটি লাইভ করা হয়েছে" : "গেমটি বন্ধ করা হয়েছে");
+            } catch (err) {
+                alert("স্ট্যাটাস পরিবর্তন হয়নি: " + err.message);
+            }
         }
 
-        function deleteGame(gameId) {
-            if (confirm("আপনি কি নিশ্চিতভাবে এই গেমটি সাইট থেকে মুছে ফেলতে চান?")) {
-                db.ref('site_games/' + gameId).remove()
-                    .then(() => showToast("গেম মুছে ফেলা হয়েছে"));
+        async function deleteGame(gameId, adminGameKey, gameName) {
+            if (!confirm(`আপনি কি নিশ্চিতভাবে "${gameName}" গেমটি ডিলিট করতে চান?`)) return;
+
+            try {
+                await db.ref('site_games/' + gameId).remove();
+
+                if (adminGameKey) {
+                    await db.ref('adminGames/' + adminGameKey).remove();
+                }
+
+                // gameId বা name মিলে এমন কোনো পুরোনো এন্ট্রি adminGames-এ থাকলে তাও মুছে ফেলবে
+                const snap = await db.ref('adminGames').once('value');
+                const updates = {};
+                snap.forEach(child => {
+                    const item = child.val() || {};
+                    if (item.gameId === gameId || (gameName && item.name === gameName)) {
+                        updates[child.key] = null;
+                    }
+                });
+                if (Object.keys(updates).length > 0) {
+                    await db.ref('adminGames').update(updates);
+                }
+
+                showToast("গেম স্থায়ীভাবে মুছে ফেলা হয়েছে!");
+            } catch (err) {
+                alert("ডিলিট করতে সমস্যা হয়েছে: " + err.message);
             }
         }
 
@@ -669,26 +707,39 @@
             gamesList.innerHTML = '';
             pnlList.innerHTML = '';
 
+            if (!snapshot.exists()) {
+                gamesList.innerHTML = '<p style="color:#94a3b8; font-size:0.85rem;">কোনো গেম পাবলিশ করা হয়নি।</p>';
+                pnlList.innerHTML = '<p style="color:#94a3b8; font-size:0.85rem;">কোনো গেম ডেটা নেই।</p>';
+                return;
+            }
+
             snapshot.forEach((child) => {
-                const g = child.val();
+                const key = child.key;
+                const g = child.val() || {};
+                const gameName = g.name || 'Unnamed Game';
+                const gameUrl = g.url || 'লিংক নেই';
+                const gameCat = g.category || 'general';
+                const isActive = g.active !== false;
+                const winRate = (g.winRate !== undefined && g.winRate !== null) ? g.winRate : 35;
+                const adminKey = g.adminGameKey || '';
                 const gameProfit = (g.totalBet || 0) - (g.totalWin || 0);
 
                 gamesList.innerHTML += `
                     <div class="list-item">
                         <div class="item-header">
                             <div>
-                                <div class="item-title">${g.name} <span style="font-size:0.75rem; color:#94a3b8;">(${g.category})</span></div>
-                                <div class="item-meta">লিংক/কোড: ${g.url}</div>
+                                <div class="item-title">${gameName} <span style="font-size:0.75rem; color:#94a3b8;">(${gameCat})</span></div>
+                                <div class="item-meta">লিংক/কোড: ${gameUrl}</div>
                             </div>
-                            <button class="btn btn-sm ${g.active ? 'btn-success' : 'btn-danger'}" onclick="toggleGameStatus('${g.id}', ${g.active})">
-                                ${g.active ? 'LIVE' : 'OFF'}
+                            <button class="btn btn-sm ${isActive ? 'btn-success' : 'btn-danger'}" onclick="toggleGameStatus('${key}', ${isActive}, '${adminKey}')">
+                                ${isActive ? 'LIVE' : 'OFF'}
                             </button>
                         </div>
                         <div class="control-row">
                             <span style="font-size:0.8rem;">Win %:</span>
-                            <input type="number" id="rate_${g.id}" value="${g.winRate}" min="0" max="100">
-                            <button class="btn btn-sm" onclick="updateGameWinRate('${g.id}')">সেভ</button>
-                            <button class="btn btn-sm btn-danger" onclick="deleteGame('${g.id}')">ডিলিট</button>
+                            <input type="number" id="rate_${key}" value="${winRate}" min="0" max="100">
+                            <button class="btn btn-sm" onclick="updateGameWinRate('${key}', '${adminKey}')">সেভ</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteGame('${key}', '${adminKey}', '${encodeURIComponent(gameName)}')">ডিলিট</button>
                         </div>
                     </div>
                 `;
@@ -696,7 +747,7 @@
                 pnlList.innerHTML += `
                     <div class="list-item">
                         <div class="item-header">
-                            <span class="item-title">${g.name}</span>
+                            <span class="item-title">${gameName}</span>
                             <span style="font-weight:bold; color: ${gameProfit >= 0 ? '#10b981' : '#ef4444'};">
                                 ${gameProfit >= 0 ? '+ ৳' + gameProfit : '- ৳' + Math.abs(gameProfit)}
                             </span>
@@ -712,24 +763,26 @@
             sportsList.innerHTML = '';
 
             snapshot.forEach((child) => {
-                const s = child.val();
+                const key = child.key;
+                const s = child.val() || {};
+                const isActive = s.active !== false;
                 sportsList.innerHTML += `
                     <div class="list-item">
                         <div class="item-header">
                             <div>
-                                <div class="item-title">${s.teamA} vs ${s.teamB}</div>
-                                <div class="item-meta">${s.sportType} • ${s.league}</div>
+                                <div class="item-title">${s.teamA || 'Team 1'} vs ${s.teamB || 'Team 2'}</div>
+                                <div class="item-meta">${s.sportType || 'Sport'} • ${s.league || 'League'}</div>
                             </div>
-                            <button class="btn btn-sm ${s.active ? 'btn-success' : 'btn-danger'}" onclick="toggleSportStatus('${s.id}', ${s.active})">
-                                ${s.active ? 'LIVE' : 'OFF'}
+                            <button class="btn btn-sm ${isActive ? 'btn-success' : 'btn-danger'}" onclick="toggleSportStatus('${key}', ${isActive})">
+                                ${isActive ? 'LIVE' : 'OFF'}
                             </button>
                         </div>
                         <div class="control-row">
                             <span style="font-size:0.8rem;">Odds:</span>
-                            <input type="number" step="0.01" id="oddsA_${s.id}" value="${s.oddsA}">
-                            <input type="number" step="0.01" id="oddsB_${s.id}" value="${s.oddsB}">
-                            <button class="btn btn-sm" onclick="updateSportOdds('${s.id}')">আপডেট</button>
-                            <button class="btn btn-sm btn-danger" onclick="deleteSport('${s.id}')">ডিলিট</button>
+                            <input type="number" step="0.01" id="oddsA_${key}" value="${s.oddsA || 1.66}">
+                            <input type="number" step="0.01" id="oddsB_${key}" value="${s.oddsB || 2.21}">
+                            <button class="btn btn-sm" onclick="updateSportOdds('${key}')">আপডেট</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteSport('${key}')">ডিলিট</button>
                         </div>
                     </div>
                 `;
